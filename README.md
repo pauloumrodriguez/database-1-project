@@ -93,6 +93,13 @@ Para consultar o banco direto no psql do container: `docker compose exec db psql
 
 Para desligar e apagar tudo: `docker compose down -v`.
 
+**Se algum arquivo for alterado depois da primeira execução:** o Docker cria o banco e compila o programa só na primeira vez. Para a alteração valer, apague o banco do container, reconstrua o programa e rode de novo os dois comandos do início:
+
+```
+docker compose down -v
+docker compose build app
+```
+
 ### Opção B: PostgreSQL e Java instalados na máquina
 
 Requer PostgreSQL (testado nas versões 16 e 18) e Java 17 ou mais novo.
@@ -134,6 +141,6 @@ Depois rode, no mesmo terminal, `.\criar_banco_windows.bat` (ou o psql) e o prog
 | 2 | Árbitros de jogos com jogadores de um país | X = país (padrão: Brasil) |
 | 3 | Jogadores que só jogaram onde estavam hospedados | — |
 | 4 | Participantes que foram jogadores e árbitros | — |
-| 5 | Programação dos jogos por hotel | Y = trecho do nome do hotel (Enter = todos) |
+| 5 | Programação dos jogos por hotel e data | Y = trecho do nome do hotel (Enter = todos); Z = data, no formato DD/MM/AAAA (Enter = todas) |
 | 6 | Testa as restrições R1 a R7 | — |
 | 0 | Sair | — |

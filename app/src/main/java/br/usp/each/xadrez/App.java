@@ -4,25 +4,26 @@ import java.io.Console;
 import java.nio.charset.Charset;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Scanner;
 
-/**
- * EP3 - Campeonato de Xadrez: programa de menu para testar as consultas
- * e as restricoes (triggers) do banco.
- *
- * Antes de rodar, crie o banco com os scripts da pasta sql
- * (00_executar_tudo.sql). Veja o README para os comandos.
- */
 public final class App {
 
     private static final String PAIS_PADRAO = "Brasil";
+
+    private static final DateTimeFormatter DATA_DIGITADA =
+            DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
+    private static final DateTimeFormatter DATA_EXIBIDA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     private App() {
     }
 
     public static void main(String[] args) {
-        // Le o teclado na codificacao do terminal, para acentos como em
-        // "Rússia" chegarem certos tambem no Windows.
+
         Console terminal = System.console();
         Charset codificacao = (terminal != null) ? terminal.charset() : Charset.defaultCharset();
         Scanner entrada = new Scanner(System.in, codificacao);
@@ -75,13 +76,7 @@ public final class App {
                         titulo("Consulta 4 - Participantes que já foram jogadores e árbitros");
                         consultas.participantesJogadoresEArbitros();
                     }
-                    case "5" -> {
-                        String hotel = lerLinha(entrada, "Trecho do nome do hotel (Y) [Enter = todos]: ");
-                        hotel = (hotel == null) ? "" : hotel.trim();
-                        titulo("Consulta 5 - Programação dos jogos"
-                                + (hotel.isEmpty() ? " (todos os hotéis)" : " (hotel: " + hotel + ")"));
-                        consultas.programacaoDosJogos(hotel);
-                    }
+                    case "5" -> consultarProgramacao(entrada, consultas);
                     case "6" -> {
                         titulo("Testes das restrições R1 a R7");
                         consultas.testarRestricoes();
@@ -95,6 +90,28 @@ public final class App {
         }
     }
 
+    private static void consultarProgramacao(Scanner entrada, Consultas consultas) throws SQLException {
+        String hotel = lerLinha(entrada, "Trecho do nome do hotel (Y) [Enter = todos]: ");
+        hotel = (hotel == null) ? "" : hotel.trim();
+
+        String dataDigitada = lerLinha(entrada, "Data dos jogos (Z), no formato DD/MM/AAAA [Enter = todas]: ");
+        LocalDate data = null;
+        if (dataDigitada != null && !dataDigitada.isBlank()) {
+            try {
+                data = LocalDate.parse(dataDigitada.trim(), DATA_DIGITADA);
+            } catch (DateTimeParseException e) {
+                System.out.println("Data inválida: \"" + dataDigitada + "\". Use o formato DD/MM/AAAA,"
+                        + " por exemplo 11/11/2026.");
+                return;
+            }
+        }
+
+        titulo("Consulta 5 - Programação dos jogos ("
+                + (hotel.isEmpty() ? "todos os hotéis" : "hotel: " + hotel) + "; "
+                + (data == null ? "todas as datas" : "data: " + data.format(DATA_EXIBIDA)) + ")");
+        consultas.programacaoDosJogos(hotel, data);
+    }
+
     private static void imprimirMenu() {
         System.out.println();
         System.out.println("=================================================");
@@ -104,7 +121,7 @@ public final class App {
         System.out.println(" 2 - Árbitros de jogos com jogadores de um país (X)");
         System.out.println(" 3 - Jogadores que só jogaram onde estavam hospedados");
         System.out.println(" 4 - Participantes que foram jogadores e árbitros");
-        System.out.println(" 5 - Programação dos jogos por hotel (Y)");
+        System.out.println(" 5 - Programação dos jogos por hotel (Y) e data (Z)");
         System.out.println(" 6 - Testar as restrições R1 a R7");
         System.out.println(" 0 - Sair");
     }
@@ -114,7 +131,6 @@ public final class App {
         System.out.println("-".repeat(texto.length()));
     }
 
-    /** Lê uma linha; devolve null se a entrada acabou (Ctrl+D / Ctrl+Z). */
     private static String lerLinha(Scanner entrada, String prompt) {
         System.out.print(prompt);
         return entrada.hasNextLine() ? entrada.nextLine().trim() : null;
@@ -127,7 +143,7 @@ public final class App {
             char[] senha = console.readPassword(prompt);
             return senha == null ? "" : new String(senha);
         }
-        // Dentro de IDEs nao ha Console; a senha aparece ao digitar.
+
         String senha = lerLinha(entrada, prompt);
         return senha == null ? "" : senha;
     }

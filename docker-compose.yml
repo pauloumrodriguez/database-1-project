@@ -1,16 +1,3 @@
-# ============================================================
-# EP3 - Campeonato de Xadrez: banco + programa em containers.
-#
-# Uso (na pasta onde esta este arquivo):
-#   docker compose up -d --wait db     sobe o PostgreSQL ja com o banco criado
-#   docker compose run --rm app        abre o menu do programa
-#   docker compose down -v             desliga e apaga tudo
-#   docker compose exec db psql -U postgres -d xadrez_ep3   abre o psql no banco
-#
-# A primeira execucao demora alguns minutos: baixa as imagens,
-# compila o programa e cria o banco com os scripts da pasta sql.
-# A senha abaixo vale so para este container de teste.
-# ============================================================
 services:
   db:
     image: postgres:16
@@ -21,8 +8,6 @@ services:
     volumes:
       - ./sql:/sql:ro
       - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    # Nenhuma porta e publicada no computador: o programa acessa o banco
-    # pela rede interna do Docker, sem conflito com outro PostgreSQL.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d xadrez_ep3"]
       interval: 3s

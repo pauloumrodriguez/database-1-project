@@ -1,13 +1,3 @@
--- ============================================================
--- EP3 - Campeonato de Xadrez: cria o banco e executa todos os
--- scripts em ordem.
--- Uso (dentro da pasta sql):
---   psql -U postgres -f 00_executar_tudo.sql
--- No Windows, basta dar dois cliques em criar_banco_windows.bat,
--- na pasta principal do trabalho.
--- Se o banco xadrez_ep3 nao existir, ele e criado. Rodar de novo
--- recria as tabelas e os dados do zero.
--- ============================================================
 \set ON_ERROR_STOP on
 \pset pager off
 

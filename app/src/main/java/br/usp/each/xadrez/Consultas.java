@@ -4,18 +4,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 
-/**
- * As 5 consultas do EP3 e a execucao dos testes de restricoes.
- *
- * O SQL e o mesmo do arquivo sql/04_consultas.sql; a unica diferenca
- * e que os parametros X e Y viram "?" de PreparedStatement. Usar
- * PreparedStatement (e nao concatenar o texto digitado no SQL) evita
- * SQL injection e deixa o driver tratar aspas e acentos.
- */
 final class Consultas {
 
-    // Consulta 1: hotel com mais jogos (todos, em caso de empate).
     static final String SQL_1 = """
             WITH jogos_por_hotel AS (
                 SELECT s.nome_hotel, COUNT(*) AS qtd_jogos
@@ -29,7 +21,6 @@ final class Consultas {
              ORDER BY hotel
             """;
 
-    // Consulta 2: arbitros de jogos com jogadores do pais X.
     static final String SQL_2 = """
             SELECT DISTINCT pa.nome_assoc AS arbitro,
                             psa.nome_pais AS pais_arbitro
@@ -43,7 +34,6 @@ final class Consultas {
              ORDER BY arbitro
             """;
 
-    // Consulta 3: jogadores que so jogaram em hoteis onde estavam hospedados.
     static final String SQL_3 = """
             SELECT p.nome_assoc AS jogador,
                    ps.nome_pais AS pais
@@ -67,7 +57,6 @@ final class Consultas {
              ORDER BY jogador
             """;
 
-    // Consulta 4: participantes que ja foram jogadores e arbitros.
     static final String SQL_4 = """
             WITH papeis AS (
                 SELECT num_assoc, tipo_part AS papel FROM participacao_campeonato
@@ -86,7 +75,6 @@ final class Consultas {
              ORDER BY participante
             """;
 
-    // Consulta 5: programacao dos jogos por hotel (filtro Y opcional).
     static final String SQL_5 = """
             SELECT s.nome_hotel                                          AS hotel,
                    to_char(make_date(j.ano, j.mes, j.dia), 'DD/MM/YYYY') AS data,
@@ -106,10 +94,11 @@ final class Consultas {
               JOIN participante pa ON pa.num_assoc = j.num_arbitro
               JOIN pais psa        ON psa.num_pais = pa.num_pais
              WHERE s.nome_hotel ILIKE '%' || ? || '%'
+               AND make_date(j.ano, j.mes, j.dia) =
+                   COALESCE(CAST(? AS DATE), make_date(j.ano, j.mes, j.dia))
              ORDER BY s.nome_hotel, make_date(j.ano, j.mes, j.dia), s.nome_sal
             """;
 
-    // Testes das restricoes: funcao criada em sql/05_testes_restricoes.sql.
     static final String SQL_TESTES = "SELECT * FROM testar_restricoes()";
 
     private final Connection conexao;
@@ -134,8 +123,8 @@ final class Consultas {
         executar(SQL_4);
     }
 
-    void programacaoDosJogos(String trechoHotelY) throws SQLException {
-        executar(SQL_5, trechoHotelY);
+    void programacaoDosJogos(String trechoHotelY, LocalDate dataZ) throws SQLException {
+        executar(SQL_5, trechoHotelY, dataZ == null ? null : dataZ.toString());
     }
 
     void testarRestricoes() throws SQLException {

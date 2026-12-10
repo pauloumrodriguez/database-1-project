@@ -1,28 +1,7 @@
--- ============================================================
--- EACH-USP | Bancos de Dados - Trabalho Semestral 2026
--- EP3 - Campeonato de Xadrez
--- Arquivo 03: dados de teste
--- ============================================================
--- Tudo e inserido em UMA transacao. Motivo: as restricoes R1, R3 e
--- R5 sao deferidas e so sao conferidas no COMMIT. Se cada INSERT
--- fosse confirmado sozinho, o primeiro participante seria rejeitado
--- por ainda nao ter jogo (R3), e o primeiro jogo por ainda nao ter
--- jogadores (R1) nem movimentos (R5).
---
--- Os dados foram montados para que cada consulta tenha casos que
--- entram e casos que ficam de fora (ver resultados esperados no
--- arquivo 04). Nomes de pessoas e hoteis sao ficticios.
--- ============================================================
-
 SET client_encoding = 'UTF8';
 
 BEGIN;
 
--- ------------------------------------------------------------
--- PAISES: numero consecutivo em ordem alfabetica.
--- Todos enviam participantes, exceto o Japao, que esta cadastrado mas
--- nao enviou ninguem (o enunciado permite isso).
--- ------------------------------------------------------------
 INSERT INTO pais (num_pais, nome_pais, num_clubes) VALUES
     (1,  'Alemanha',       420),
     (2,  'Argentina',      150),
@@ -36,9 +15,6 @@ INSERT INTO pais (num_pais, nome_pais, num_clubes) VALUES
     (10, 'Noruega',         90),
     (11, 'Rússia',         610);
 
--- ------------------------------------------------------------
--- HOTEIS, SALOES e MEIOS
--- ------------------------------------------------------------
 INSERT INTO hotel (nome_hotel, endereco, telefone) VALUES
     ('Hotel Paulista Palace',   'Av. Paulista, 1500 - Bela Vista, São Paulo', '(11) 3100-1000'),
     ('Hotel Jardins Plaza',     'Rua Oscar Freire, 820 - Jardins, São Paulo', '(11) 3200-2000'),
@@ -60,10 +36,6 @@ INSERT INTO salao_meio (id_sal, meio) VALUES
     (5, 'televisão'), (5, 'internet'), (5, 'vídeo'),
     (6, 'internet');
 
--- ------------------------------------------------------------
--- PARTICIPANTES (superclasse) + JOGADORES e ARBITROS (subclasses)
--- 101-110: jogadores | 201-204: arbitros
--- ------------------------------------------------------------
 INSERT INTO participante (num_assoc, nome_assoc, endereco, tel_contato, num_pais, tipo) VALUES
     (101, 'Rafael Moreira',  'Rua das Flores, 12 - Curitiba',     '+55 41 99876-1001', 3,  'jogador'),
     (102, 'Lucas Andrade',   'Av. Atlântica, 450 - Rio de Janeiro', '+55 21 99876-1002', 3,  'jogador'),
@@ -87,15 +59,7 @@ INSERT INTO jogador (num_assoc, nivel) VALUES
 INSERT INTO arbitro (num_assoc) VALUES
     (201), (202), (203), (204);
 
--- ------------------------------------------------------------
--- CAMPEONATOS em que cada participante ja esteve (historico)
--- Inclui o campeonato atual, com o mesmo papel de participante.tipo.
--- Casos para a consulta 4 (jogador E arbitro em algum campeonato):
---   Carlos Pereira e Elena Petrova: arbitros hoje, ja foram jogadores;
---   Arjun Mehta: jogador hoje, ja foi arbitro.
--- ------------------------------------------------------------
 INSERT INTO participacao_campeonato (num_assoc, nome_camp, tipo_part) VALUES
-    -- campeonato atual
     (101, 'Mundial São Paulo 2026', 'jogador'),
     (102, 'Mundial São Paulo 2026', 'jogador'),
     (103, 'Mundial São Paulo 2026', 'jogador'),
@@ -110,7 +74,6 @@ INSERT INTO participacao_campeonato (num_assoc, nome_camp, tipo_part) VALUES
     (202, 'Mundial São Paulo 2026', 'arbitro'),
     (203, 'Mundial São Paulo 2026', 'arbitro'),
     (204, 'Mundial São Paulo 2026', 'arbitro'),
-    -- campeonatos anteriores
     (101, 'Mundial Madri 2022',     'jogador'),
     (105, 'Mundial Madri 2022',     'jogador'),
     (109, 'Mundial Moscou 2018',    'jogador'),
@@ -123,12 +86,6 @@ INSERT INTO participacao_campeonato (num_assoc, nome_camp, tipo_part) VALUES
     (202, 'Mundial Moscou 2018',    'jogador'),
     (203, 'Mundial Madri 2022',     'arbitro');
 
--- ------------------------------------------------------------
--- JOGOS (jornadas de 10 a 14/11/2026)
--- Cada jogo: arbitro de pais diferente dos dois jogadores (R2),
--- entradas <= capacidade do salao (R4), 1 jogo por salao/dia (R7).
--- Jogos por hotel: Paulista Palace 5 | Jardins Plaza 4 | Ibirapuera 3.
--- ------------------------------------------------------------
 INSERT INTO jogo (cod_jogo, ano, mes, dia, id_sal, num_arbitro, entr_vend) VALUES
     (1,  2026, 11, 10, 1, 202, 280),
     (2,  2026, 11, 10, 3, 201, 180),
@@ -136,11 +93,11 @@ INSERT INTO jogo (cod_jogo, ano, mes, dia, id_sal, num_arbitro, entr_vend) VALUE
     (4,  2026, 11, 11, 1, 204, 250),
     (5,  2026, 11, 11, 2, 203, 140),
     (6,  2026, 11, 11, 4, 202, 115),
-    (7,  2026, 11, 12, 1, 203, 300),  -- lotacao maxima do salao 1
+    (7,  2026, 11, 12, 1, 203, 300),
     (8,  2026, 11, 12, 6, 201,  95),
-    (9,  2026, 11, 13, 2, 201, 150),  -- lotacao maxima do salao 2
+    (9,  2026, 11, 13, 2, 201, 150),
     (10, 2026, 11, 13, 3, 204, 190),
-    (11, 2026, 11, 14, 3, 203, 200),  -- lotacao maxima do salao 3
+    (11, 2026, 11, 14, 3, 203, 200),
     (12, 2026, 11, 14, 5, 202, 230);
 
 INSERT INTO joga (cod_jogo, num_assoc, cor) VALUES
@@ -157,9 +114,6 @@ INSERT INTO joga (cod_jogo, num_assoc, cor) VALUES
     (11, 101, 'brancas'), (11, 107, 'pretas'),
     (12, 105, 'brancas'), (12, 106, 'pretas');
 
--- ------------------------------------------------------------
--- MOVIMENTOS (numerados dentro de cada jogo)
--- ------------------------------------------------------------
 INSERT INTO movimento (cod_jogo, id_mov, jogada, comentario) VALUES
     (1, 1, 'e4',   'Abertura clássica pelo peão do rei.'),
     (1, 2, 'c5',   'Defesa Siciliana, buscando desequilíbrio.'),
@@ -199,19 +153,6 @@ INSERT INTO movimento (cod_jogo, id_mov, jogada, comentario) VALUES
     (12, 2, 'e5',  'Resposta simétrica.'),
     (12, 3, 'f4',  'Gambito do Rei, abertura romântica.');
 
--- ------------------------------------------------------------
--- ACOMODACOES (todos os participantes se hospedam em algum hotel)
--- Casos para a consulta 3 (jogou SOMENTE em hoteis onde estava
--- hospedado, na data do jogo):
---   entram: Rafael, Sofía, Pierre, Arjun, Ingrid, Hans
---   ficam de fora:
---     Lucas  - hospedado so no Jardins, mas jogou o jogo 4 no Paulista;
---     Diego  - hospedado so no Paulista, mas jogou o jogo 6 no Jardins;
---     Emily  - hospedada so no Ibirapuera, mas jogou o jogo 2 no Jardins;
---     Dmitri - ja se hospedou no Paulista, mas so a partir de 13/11;
---              o jogo 7 foi la em 12/11 (caso que testa as datas).
--- Hans tem duas estadias no mesmo hotel (testa a PK de acomoda).
--- ------------------------------------------------------------
 INSERT INTO acomoda (num_assoc, nome_hotel, data_entrada, data_saida) VALUES
     (101, 'Hotel Paulista Palace',   '2026-11-09', '2026-11-13'),
     (101, 'Hotel Jardins Plaza',     '2026-11-13', '2026-11-15'),
@@ -234,4 +175,4 @@ INSERT INTO acomoda (num_assoc, nome_hotel, data_entrada, data_saida) VALUES
     (203, 'Hotel Ibirapuera Garden', '2026-11-09', '2026-11-15'),
     (204, 'Hotel Paulista Palace',   '2026-11-10', '2026-11-14');
 
-COMMIT;  -- aqui as restricoes deferidas R1, R3 e R5 sao conferidas
+COMMIT;

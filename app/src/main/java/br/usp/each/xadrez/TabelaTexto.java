@@ -7,7 +7,6 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Imprime um ResultSet como tabela de texto alinhada no console. */
 final class TabelaTexto {
 
     private TabelaTexto() {
@@ -26,7 +25,6 @@ final class TabelaTexto {
             largura[i] = cabecalho[i].length();
         }
 
-        // Le tudo primeiro para descobrir a largura de cada coluna.
         List<String[]> linhas = new ArrayList<>();
         while (rs.next()) {
             String[] linha = new String[colunas];

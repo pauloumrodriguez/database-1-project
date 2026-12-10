@@ -1,25 +1,3 @@
--- ============================================================
--- EACH-USP | Bancos de Dados - Trabalho Semestral 2026
--- EP3 - Campeonato de Xadrez
--- Arquivo 05: testes das restricoes R1 a R7
--- ============================================================
--- A funcao testar_restricoes() executa uma lista de cenarios. Cada
--- cenario tenta fazer uma alteracao no banco e informa se ela foi
--- aceita ou bloqueada, e por qual regra.
---
--- Como os testes nao deixam rastro:
---   * cada cenario roda dentro de um bloco BEGIN ... EXCEPTION, que
---     no PostgreSQL funciona como um SAVEPOINT (subtransacao);
---   * SET CONSTRAINTS ALL IMMEDIATE obriga as restricoes deferidas
---     (R1, R3, R5) a serem conferidas na hora, sem esperar o COMMIT;
---   * no fim de todo cenario e lancado um erro proposital ('XT000')
---     ou o proprio erro da restricao, e as duas coisas desfazem tudo
---     o que o cenario fez.
--- Resultado: os dados do arquivo 03 continuam intactos.
---
--- Uso:  SELECT * FROM testar_restricoes();
--- ============================================================
-
 CREATE OR REPLACE FUNCTION testar_restricoes()
 RETURNS TABLE (n INTEGER, regra TEXT, cenario TEXT, esperado TEXT,
                resultado TEXT, mensagem TEXT) AS $$
@@ -29,8 +7,6 @@ BEGIN
     FOR c IN
         SELECT ROW_NUMBER() OVER () AS num, t.*
           FROM (VALUES
-            -- (regra, descricao do cenario, etiqueta que deve aparecer no
-            --  erro; NULL = o cenario e valido e deve ser ACEITO, comandos)
             ('OK', 'Jogo novo completo: 2 jogadores, arbitro de outro pais, 1 movimento',
              NULL,
              $sql$
@@ -69,6 +45,19 @@ BEGIN
              INSERT INTO joga VALUES (1, 105, 'brancas');
              $sql$),
 
+            ('R1', 'Inserir um jogo e renumera-lo na mesma transacao, sem jogadores',
+             '[R1]',
+             $sql$
+             INSERT INTO jogo VALUES (900, 2026, 11, 15, 1, 203, 100);
+             UPDATE jogo SET cod_jogo = 901 WHERE cod_jogo = 900;
+             $sql$),
+
+            ('R1', 'Esvaziar a tabela JOGA com TRUNCATE',
+             '[TRUNCATE]',
+             $sql$
+             TRUNCATE joga;
+             $sql$),
+
             ('R2', 'Jogo novo com arbitro brasileiro e jogador brasileiro',
              '[R2]',
              $sql$
@@ -102,6 +91,13 @@ BEGIN
              UPDATE jogo SET num_arbitro = 202 WHERE num_arbitro = 204;
              $sql$),
 
+            ('R3', 'Cadastrar um participante e renumera-lo na mesma transacao, sem jogo',
+             '[R3]',
+             $sql$
+             INSERT INTO participante VALUES (301, 'Kenji Watanabe', 'Tokyo', '+81 3 0000-0000', 9, 'jogador');
+             UPDATE participante SET num_assoc = 302 WHERE num_assoc = 301;
+             $sql$),
+
             ('R4', 'Jogo novo vendendo 500 entradas num salao de 300 lugares',
              '[R4]',
              $sql$
@@ -129,6 +125,20 @@ BEGIN
              DELETE FROM movimento WHERE cod_jogo = 3;
              $sql$),
 
+            ('R5', 'Inserir um jogo, renumera-lo e so depois por os jogadores, sem movimentos',
+             '[R5]',
+             $sql$
+             INSERT INTO jogo VALUES (900, 2026, 11, 15, 1, 203, 100);
+             UPDATE jogo SET cod_jogo = 901 WHERE cod_jogo = 900;
+             INSERT INTO joga VALUES (901, 101, 'brancas'), (901, 104, 'pretas');
+             $sql$),
+
+            ('R5', 'Esvaziar a tabela MOVIMENTO com TRUNCATE',
+             '[TRUNCATE]',
+             $sql$
+             TRUNCATE movimento;
+             $sql$),
+
             ('R6', 'Jogo novo em que o mesmo jogador joga de brancas e de pretas',
              'pk_joga',
              $sql$
@@ -154,16 +164,15 @@ BEGIN
 
         BEGIN
             EXECUTE c.comandos;
-            SET CONSTRAINTS ALL IMMEDIATE;  -- confere R1, R3 e R5 agora
+            SET CONSTRAINTS ALL IMMEDIATE;
 
-            -- Chegou aqui: nenhuma restricao reclamou.
             resultado := CASE WHEN c.etiqueta IS NULL
                               THEN 'OK (aceito)'
                               ELSE 'FALHOU (nao bloqueou)' END;
-            RAISE EXCEPTION USING ERRCODE = 'XT000';  -- so para desfazer
+            RAISE EXCEPTION USING ERRCODE = 'XT000';
         EXCEPTION
             WHEN SQLSTATE 'XT000' THEN
-                NULL;  -- desfeito; resultado ja preenchido
+                NULL;
             WHEN OTHERS THEN
                 mensagem := SQLERRM;
                 resultado := CASE
@@ -180,5 +189,4 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Executa os testes.
 SELECT * FROM testar_restricoes();
